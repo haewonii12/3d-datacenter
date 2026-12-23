@@ -1,0 +1,44 @@
+name: 토리
+
+# 이슈/PR 댓글에 "토리야 ..." 라고 쓰면 Claude Code가 실행됩니다.
+# 저장소 쓰기 권한이 있는 사람만 호출할 수 있습니다(액션이 자체 확인).
+# 이 파일은 기본 브랜치에 있어야 이슈/댓글 호출에 반응합니다.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened]
+
+jobs:
+  tori:
+    # 호출 문구를 바꾸려면 아래 조건과 trigger_phrase를 함께 바꾸세요.
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '토리야')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '토리야')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '토리야')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '토리야') || contains(github.event.issue.title, '토리야')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          trigger_phrase: "토리야"
+          claude_args: |
+            --allowedTools "Bash(npm ci),Bash(npm test),Bash(npm run build)"
+            --append-system-prompt "당신의 이름은 토리입니다. 답변과 리뷰는 한국어로 작성하세요. 코드를 수정했다면 npm ci 후 npm test와 npm run build로 확인하고 결과를 그대로 알리세요."
